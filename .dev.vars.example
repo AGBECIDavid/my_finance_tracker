@@ -1,0 +1,4 @@
+# Copie ce fichier en .dev.vars pour le développement local (wrangler dev)
+JWT_SECRET="remplace-moi-par-une-longue-chaine-aleatoire"
+# Mettre "true" pour autoriser la création de comptes supplémentaires
+ALLOW_REGISTRATION="false"
