@@ -1,10 +1,12 @@
 import ThemeToggle from '../components/ThemeToggle.jsx';
+import InstallButton from '../components/InstallButton.jsx';
 
 // Écrans de connexion / inscription : plein écran, carte centrée, adaptée mobile.
 export default function AuthLayout({ title, subtitle, children, footer }) {
   return (
     <div className="min-h-screen flex flex-col bg-bg">
-      <div className="flex justify-end p-3 pt-safe">
+      <div className="flex justify-end items-center gap-2 p-3 pt-safe">
+        <InstallButton label="Installer l’appli" className="btn-secondary !py-1.5 !px-3 text-xs" iconSize={14} />
         <ThemeToggle />
       </div>
       <main className="flex-1 flex items-center justify-center px-4 pb-8">

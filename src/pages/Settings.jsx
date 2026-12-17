@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { LogOut, Sun, Moon, Monitor, DatabaseBackup, ShieldCheck, Info, UserRound, Palette } from 'lucide-react';
+import { LogOut, Sun, Moon, Monitor, DatabaseBackup, ShieldCheck, Info, UserRound, Palette, Smartphone, CheckCircle2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useTheme } from '../context/ThemeContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
@@ -9,6 +9,8 @@ import { COUNTRIES, CURRENCIES, currencyForCountry } from '../../shared/currenci
 import { PageHeader } from '../components/Layout.jsx';
 import FormError from '../components/FormError.jsx';
 import { PasswordInput, PasswordStrength } from '../components/Field.jsx';
+import InstallButton from '../components/InstallButton.jsx';
+import { useInstall } from '../context/InstallContext.jsx';
 
 const SORTED = [...COUNTRIES].sort((a, b) => a.name.localeCompare(b.name, 'fr'));
 
@@ -40,6 +42,7 @@ export default function Settings() {
         <div className="space-y-4">
           <ProfileForm user={user} onSaved={(u) => { setUser(u); toast('Paramètres enregistrés'); }} />
           <Appearance />
+          <InstallSection />
         </div>
         <div className="space-y-4">
           <PasswordForm onSaved={() => toast('Mot de passe modifié. Les autres appareils sont déconnectés.')} />
@@ -280,6 +283,26 @@ function SystemInfo() {
           <span key={i} className="badge bg-subtle text-muted">{i}</span>
         ))}
       </div>
+    </Section>
+  );
+}
+
+function InstallSection() {
+  const { installed } = useInstall();
+  return (
+    <Section icon={Smartphone} title="Application mobile" description="Installe My Finance Tracker sur ton téléphone ou ton ordinateur">
+      {installed ? (
+        <p className="flex items-center gap-2 text-sm text-pos">
+          <CheckCircle2 size={18} /> L’application est installée sur cet appareil.
+        </p>
+      ) : (
+        <>
+          <p className="text-sm text-muted">
+            Icône sur l’écran d’accueil, ouverture en plein écran, sans barre d’adresse. Aucun store nécessaire.
+          </p>
+          <InstallButton className="btn-primary w-full sm:w-auto" />
+        </>
+      )}
     </Section>
   );
 }

@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { COUNTRIES } from '../../shared/currencies.js';
 import { flag } from '../lib/format.js';
 import ThemeToggle from './ThemeToggle.jsx';
+import InstallButton from './InstallButton.jsx';
 
 const NAV = [
   { to: '/', label: 'Tableau de bord', short: 'Accueil', icon: LayoutDashboard, end: true },
@@ -67,6 +68,7 @@ export default function Layout() {
           ))}
         </nav>
         <div className="p-4 border-t border-sidebar-line space-y-3">
+          <InstallButton className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-sm font-medium bg-primary-600 text-white hover:bg-primary-700 transition-colors" />
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 bg-primary-600 text-white rounded-full flex items-center justify-center font-semibold flex-shrink-0">
               {user?.name?.charAt(0).toUpperCase()}
@@ -94,7 +96,14 @@ export default function Layout() {
       {/* En-tête (mobile / tablette) */}
       <header className="lg:hidden sticky top-0 z-20 bg-sidebar text-sidebar-ink px-4 pb-3 pt-safe flex items-center justify-between">
         <Logo />
-        <ThemeToggle className="p-2 rounded-lg text-sidebar-muted hover:bg-white/10" />
+        <div className="flex items-center gap-1">
+          <InstallButton
+            label="Installer"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-primary-600 text-white active:scale-95 transition"
+            iconSize={14}
+          />
+          <ThemeToggle className="p-2 rounded-lg text-sidebar-muted hover:bg-white/10" />
+        </div>
       </header>
 
       <div className="lg:pl-64">
