@@ -83,7 +83,7 @@ Ressources en place sur le compte Cloudflare :
 - Secret `JWT_SECRET` défini sur le Worker
 
 **Déploiement automatique** : le Worker est relié au dépôt GitHub (Workers Builds).
-Chaque push sur la branche de production lance `npm run build` puis `npx wrangler deploy`.
+Chaque push sur la branche `main` lance `npm run build` puis `npx wrangler deploy`.
 
 Déploiement manuel depuis un ordinateur (avec `npx wrangler login`) :
 
