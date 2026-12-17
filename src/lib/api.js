@@ -63,6 +63,10 @@ export const api = {
       return url.toString();
     },
   },
+  backups: {
+    list: () => request('GET', '/backups'),
+    run: () => request('POST', '/backups', { body: {} }),
+  },
   dashboard: {
     get: (query) => request('GET', '/dashboard', { query }),
   },

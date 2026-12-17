@@ -29,7 +29,7 @@ export function ToastProvider({ children }) {
             key={t.id}
             role="status"
             className={`pointer-events-auto flex items-center gap-2 rounded-lg px-4 py-3 shadow-lg text-sm max-w-md w-full ${
-              t.type === 'error' ? 'bg-red-600 text-white' : 'bg-slate-900 text-white'
+              t.type === 'error' ? 'bg-red-600 text-white' : 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900'
             }`}
           >
             {t.type === 'error' ? <AlertCircle size={18} /> : <CheckCircle2 size={18} />}

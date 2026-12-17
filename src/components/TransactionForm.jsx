@@ -84,7 +84,7 @@ export default function TransactionForm({ initial, categories, onSubmit, onCance
 
       <div>
         <label htmlFor="tx-description" className="label">
-          Description <span className="text-slate-400 font-normal">(facultatif)</span>
+          Description <span className="text-muted font-normal">(facultatif)</span>
         </label>
         <input
           id="tx-description"

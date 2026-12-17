@@ -208,3 +208,71 @@ describe('dashboard', () => {
     expect(data.recent[0].date).toBe('2027-01-02');
   });
 });
+
+describe('inscription et session', () => {
+  it('applique le pays choisi à l’inscription', async () => {
+    const res = await api.post('/auth/register', { ...OWNER, country: 'CM' });
+    expect(res.data.user).toMatchObject({ country: 'CM', currency: 'XAF' });
+  });
+
+  it('« Se souvenir de moi » décoché → cookie de session (sans Max-Age)', async () => {
+    await register();
+    const short = await client(env).post('/auth/login', { ...OWNER, remember: false });
+    expect(short.headers.get('set-cookie')).not.toMatch(/Max-Age/);
+    const long = await client(env).post('/auth/login', OWNER);
+    expect(long.headers.get('set-cookie')).toMatch(/Max-Age=2592000/);
+  });
+});
+
+describe('sauvegardes', () => {
+  beforeEach(register);
+
+  it('sauvegarde toute la base dans la base BACKUP et la relit à l’identique', async () => {
+    const { runBackup, readBackup } = await import('../worker/lib/backup.js');
+    const food = await cat('Nourriture');
+    await api.post('/transactions', { amount: 1500, categoryId: food.id, description: 'Pain' });
+
+    const res = await api.post('/backups');
+    expect(res.status).toBe(201);
+    expect(res.data.backup).toMatchObject({ reason: 'manual', counts: { users: 1, transactions: 1 } });
+
+    const list = await api.get('/backups');
+    expect(list.data.backups).toHaveLength(1);
+    expect(list.data.retention).toBe(30);
+
+    const dump = await readBackup(env, res.data.backup.id);
+    expect(dump.tables.transactions[0]).toMatchObject({ amount_cents: 150000, description: 'Pain' });
+    expect(dump.tables.users[0].email).toBe(OWNER.email);
+
+    // Sauvegarde automatique (cron)
+    const auto = await runBackup(env, 'auto');
+    expect(auto.reason).toBe('auto');
+  });
+
+  it('limite les sauvegardes manuelles rapprochées et garde 30 sauvegardes max', async () => {
+    const { runBackup, RETENTION } = await import('../worker/lib/backup.js');
+    await api.post('/backups');
+    expect((await api.post('/backups')).status).toBe(429);
+    for (let i = 0; i < RETENTION + 3; i++) await runBackup(env, 'auto');
+    const { n } = await env.BACKUP.prepare('SELECT COUNT(*) AS n FROM backups').first();
+    expect(n).toBe(RETENTION);
+    const orphans = await env.BACKUP.prepare(
+      'SELECT COUNT(*) AS n FROM backup_chunks WHERE backup_id NOT IN (SELECT id FROM backups)'
+    ).first();
+    expect(orphans.n).toBe(0);
+  });
+
+  it('réserve les sauvegardes au propriétaire', async () => {
+    const { mf: mf2, env: env2 } = await createTestEnv({ ALLOW_REGISTRATION: 'true' });
+    try {
+      const owner = client(env2);
+      const other = client(env2);
+      await owner.post('/auth/register', OWNER);
+      await other.post('/auth/register', { ...OWNER, email: 'b@example.com' });
+      expect((await other.get('/backups')).status).toBe(403);
+      expect((await owner.get('/backups')).status).toBe(200);
+    } finally {
+      await mf2.dispose();
+    }
+  });
+});

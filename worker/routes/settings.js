@@ -55,7 +55,7 @@ settings.post('/password', async (c) => {
     )
     .bind(await hashPassword(newPassword), c.get('user').id)
     .first();
-  await startSession(c, updated);
+  await startSession(c, updated, { remember: c.get('remember') });
   return c.json({ ok: true });
 });
 

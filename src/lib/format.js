@@ -82,3 +82,13 @@ export function percentChange(current, previous) {
   if (!previous) return null;
   return ((current - previous) / Math.abs(previous)) * 100;
 }
+
+/** Drapeau emoji à partir du code pays ('BJ' → 🇧🇯). */
+export const flag = (code) =>
+  String.fromCodePoint(...[...String(code).toUpperCase()].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65));
+
+/** Date + heure lisibles : '17 déc. 2026 à 03:17'. */
+export function formatDateTime(iso) {
+  const d = new Date(iso);
+  return `${d.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' })} à ${d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`;
+}

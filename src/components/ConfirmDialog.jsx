@@ -13,7 +13,7 @@ export default function ConfirmDialog({ open, title, message, confirmLabel = 'Su
   };
   return (
     <Modal open={open} onClose={onClose} title={title}>
-      <p className="text-slate-600">{message}</p>
+      <p className="text-muted">{message}</p>
       <div className="flex gap-2 pt-6">
         <button type="button" onClick={onClose} className="btn-secondary flex-1">
           Annuler

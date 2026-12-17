@@ -8,7 +8,7 @@ export async function createTestEnv(extraEnv = {}) {
     convertV4MiniflareOptions({
       modules: true,
       script: 'export default { fetch() { return new Response("") } }',
-      d1Databases: ['DB'],
+      d1Databases: ['DB', 'BACKUP'],
     })
   );
   const DB = await mf.getD1Database('DB');
@@ -21,7 +21,8 @@ export async function createTestEnv(extraEnv = {}) {
       await DB.prepare(stmt).run();
     }
   }
-  const env = { DB, JWT_SECRET: 'test-secret-test-secret-test-secret-123', ...extraEnv };
+  const BACKUP = await mf.getD1Database('BACKUP');
+  const env = { DB, BACKUP, JWT_SECRET: 'test-secret-test-secret-test-secret-123', ...extraEnv };
   return { mf, env };
 }
 

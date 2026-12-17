@@ -2,45 +2,83 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ---------- Thèmes ---------- */
+:root {
+  color-scheme: light;
+  --bg: 244 246 250;
+  --surface: 255 255 255;
+  --subtle: 241 245 249;
+  --line: 226 232 240;
+  --ink: 15 23 42;
+  --muted: 100 116 139;
+  --pos: 22 163 74;
+  --neg: 220 38 38;
+  --sidebar: 15 23 42;
+  --sidebar-ink: 241 245 249;
+  --sidebar-muted: 148 163 184;
+  --sidebar-line: 30 41 59;
+}
+.dark {
+  color-scheme: dark;
+  --bg: 3 7 18;
+  --surface: 15 23 42;
+  --subtle: 30 41 59;
+  --line: 40 53 74;
+  --ink: 241 245 249;
+  --muted: 148 163 184;
+  --pos: 74 222 128;
+  --neg: 248 113 113;
+  --sidebar: 2 6 23;
+  --sidebar-ink: 241 245 249;
+  --sidebar-muted: 148 163 184;
+  --sidebar-line: 30 41 59;
+}
+
 @layer base {
   html {
     -webkit-tap-highlight-color: transparent;
   }
   body {
-    @apply bg-slate-50 text-slate-900 antialiased;
+    @apply bg-bg text-ink antialiased;
   }
 }
 
 @layer components {
   .btn {
-    @apply inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg font-medium text-sm transition-colors
-      disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2;
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg font-medium text-sm transition-colors whitespace-nowrap
+      disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 focus-visible:ring-offset-bg;
   }
   .btn-primary {
-    @apply btn bg-primary-600 text-white hover:bg-primary-700;
+    @apply btn bg-primary-600 text-white hover:bg-primary-700 shadow-sm;
   }
   .btn-secondary {
-    @apply btn bg-white border border-slate-200 text-slate-700 hover:bg-slate-50;
+    @apply btn bg-surface border border-line text-ink hover:bg-subtle;
   }
   .btn-danger {
     @apply btn bg-red-600 text-white hover:bg-red-700;
   }
   .icon-btn {
-    @apply p-2 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition-colors
+    @apply p-2 rounded-lg text-muted hover:bg-subtle hover:text-ink transition-colors
       focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500;
   }
   .input {
-    @apply w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-base sm:text-sm
-      focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent;
+    @apply w-full px-3 py-2 bg-surface border border-line rounded-lg text-base sm:text-sm text-ink placeholder:text-muted/70
+      focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent disabled:bg-subtle disabled:text-muted;
+  }
+  .input-icon {
+    @apply pl-10;
   }
   .label {
-    @apply block text-sm font-medium text-slate-700 mb-1;
+    @apply block text-sm font-medium text-ink mb-1.5;
   }
   .card {
-    @apply bg-white rounded-xl border border-slate-200 shadow-sm;
+    @apply bg-surface rounded-xl border border-line shadow-sm;
   }
   .page-title {
-    @apply text-2xl md:text-3xl font-bold;
+    @apply text-2xl md:text-3xl font-bold tracking-tight;
+  }
+  .badge {
+    @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium;
   }
 }
 
@@ -53,9 +91,29 @@
   }
 }
 
-/* Modale : feuille en bas d'écran sur mobile, centrée sur ordinateur */
+/* ---------- Graphiques (Recharts) adaptés au thème ---------- */
+.recharts-cartesian-axis-tick-value {
+  fill: rgb(var(--muted));
+}
+.recharts-cartesian-grid line,
+.recharts-cartesian-axis-line,
+.recharts-cartesian-axis-tick-line {
+  stroke: rgb(var(--line));
+}
+.recharts-legend-item-text {
+  color: rgb(var(--ink)) !important;
+}
+.recharts-sector,
+.recharts-pie-sector path {
+  stroke: rgb(var(--surface));
+}
+
+/* ---------- Modale : feuille en bas sur mobile, centrée sur ordinateur ---------- */
 dialog.modal {
   max-height: 100dvh;
+}
+dialog.modal::backdrop {
+  background: rgb(2 6 23 / 0.6);
 }
 @media (max-width: 639px) {
   dialog.modal {

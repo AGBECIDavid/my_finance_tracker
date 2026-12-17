@@ -3,7 +3,7 @@ import { hashPassword, verifyPassword, burnPasswordCheck } from '../lib/password
 import { startSession, endSession, requireAuth, publicUser } from '../lib/session.js';
 import { parse, jsonBody, z } from '../lib/validate.js';
 import { conflict, forbidden, tooMany, unauthorized } from '../lib/errors.js';
-import { DEFAULT_COUNTRY, DEFAULT_CURRENCY } from '../../shared/currencies.js';
+import { COUNTRY_CODES, DEFAULT_COUNTRY, currencyForCountry } from '../../shared/currencies.js';
 
 // Catégories créées automatiquement pour un nouveau compte
 export const DEFAULT_CATEGORIES = [
@@ -35,10 +35,12 @@ const registerSchema = z.object({
   name: z.string({ error: 'Nom requis' }).trim().min(1, 'Nom requis').max(80, 'Nom trop long'),
   email: zEmail,
   password: zPassword,
+  country: z.enum(COUNTRY_CODES, { error: 'Pays non pris en charge' }).default(DEFAULT_COUNTRY),
 });
 const loginSchema = z.object({
   email: zEmail,
   password: z.string({ error: 'Mot de passe requis' }).min(1, 'Mot de passe requis').max(128),
+  remember: z.boolean().default(true),
 });
 
 const clientIp = (c) => c.req.header('cf-connecting-ip') || 'local';
@@ -57,7 +59,7 @@ auth.post('/register', async (c) => {
   if (!(await registrationOpen(c.env))) {
     throw forbidden("Les inscriptions sont fermées sur cette instance");
   }
-  const { name, email, password } = parse(registerSchema, await jsonBody(c));
+  const { name, email, password, country } = parse(registerSchema, await jsonBody(c));
   const db = c.env.DB;
 
   if (await db.prepare('SELECT 1 FROM users WHERE email = ?').bind(email).first()) {
@@ -69,7 +71,7 @@ auth.post('/register', async (c) => {
       `INSERT INTO users (email, password_hash, name, country, currency)
        VALUES (?, ?, ?, ?, ?) RETURNING *`
     )
-    .bind(email, await hashPassword(password), name, DEFAULT_COUNTRY, DEFAULT_CURRENCY)
+    .bind(email, await hashPassword(password), name, country, currencyForCountry(country))
     .first();
 
   const insertCat = db.prepare('INSERT INTO categories (user_id, name, type, color, icon) VALUES (?, ?, ?, ?, ?)');
@@ -92,7 +94,7 @@ auth.post('/login', async (c) => {
     throw tooMany('Trop de tentatives échouées. Réessaie dans 15 minutes.');
   }
 
-  const { email, password } = parse(loginSchema, await jsonBody(c));
+  const { email, password, remember } = parse(loginSchema, await jsonBody(c));
   const user = await db.prepare('SELECT * FROM users WHERE email = ?').bind(email).first();
 
   const ok = user ? await verifyPassword(password, user.password_hash) : (await burnPasswordCheck(password), false);
@@ -105,7 +107,7 @@ auth.post('/login', async (c) => {
   }
 
   await db.prepare('DELETE FROM login_attempts WHERE ip = ?').bind(ip).run();
-  await startSession(c, user);
+  await startSession(c, user, { remember });
   return c.json({ user: publicUser(user) });
 });
 

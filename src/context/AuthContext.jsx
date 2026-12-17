@@ -21,13 +21,13 @@ export function AuthProvider({ children }) {
     return () => window.removeEventListener('auth:expired', onExpired);
   }, []);
 
-  const login = useCallback(async (email, password) => {
-    const { user } = await api.auth.login({ email, password });
+  const login = useCallback(async (email, password, remember = true) => {
+    const { user } = await api.auth.login({ email, password, remember });
     setUser(user);
   }, []);
 
-  const register = useCallback(async (name, email, password) => {
-    const { user } = await api.auth.register({ name, email, password });
+  const register = useCallback(async (name, email, password, country) => {
+    const { user } = await api.auth.register({ name, email, password, country });
     setUser(user);
   }, []);
 

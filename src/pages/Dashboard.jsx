@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { TrendingUp, TrendingDown, Scale, Wallet } from 'lucide-react';
+import { TrendingUp, TrendingDown, ArrowLeftRight, Wallet, Calendar, Plus } from 'lucide-react';
 import { api } from '../lib/api.js';
-import { periodRange, formatDate } from '../lib/format.js';
+import { periodRange, formatDate, flag } from '../lib/format.js';
+import { useAuth } from '../context/AuthContext.jsx';
+import { CURRENCIES, COUNTRIES } from '../../shared/currencies.js';
+import { PageHeader } from '../components/Layout.jsx';
 import StatCard from '../components/StatCard.jsx';
 import IncomeExpenseChart from '../components/IncomeExpenseChart.jsx';
 import ExpensePieChart from '../components/ExpensePieChart.jsx';
-import TransactionRow from '../components/TransactionRow.jsx';
+import { TransactionTable } from '../components/TransactionRow.jsx';
 import EmptyState from '../components/EmptyState.jsx';
 
 const PERIODS = [
@@ -16,10 +19,32 @@ const PERIODS = [
   { value: 'year', label: 'Cette année' },
 ];
 
+export function PeriodTabs({ value, onChange }) {
+  return (
+    <div className="flex bg-surface border border-line rounded-lg p-1 overflow-x-auto max-w-full" role="tablist">
+      {PERIODS.map((p) => (
+        <button
+          key={p.value}
+          role="tab"
+          aria-selected={value === p.value}
+          onClick={() => onChange(p.value)}
+          className={`px-3 py-1.5 text-sm rounded-md whitespace-nowrap transition-colors ${
+            value === p.value ? 'bg-primary-600 text-white shadow-sm' : 'text-muted hover:text-ink hover:bg-subtle'
+          }`}
+        >
+          {p.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export default function Dashboard() {
+  const { user } = useAuth();
   const [preset, setPreset] = useState('month');
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
+  const country = COUNTRIES.find((c) => c.code === user.country);
 
   useEffect(() => {
     let cancelled = false;
@@ -35,68 +60,63 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-end justify-between flex-wrap gap-3">
-        <div>
-          <h1 className="page-title">Tableau de bord</h1>
-          {data && (
-            <p className="text-slate-500 mt-1 text-sm">
-              Du {formatDate(data.period.from)} au {formatDate(data.period.to)}
-            </p>
-          )}
-        </div>
-        <div className="flex bg-white border border-slate-200 rounded-lg p-1 overflow-x-auto" role="tablist">
-          {PERIODS.map((p) => (
-            <button
-              key={p.value}
-              role="tab"
-              aria-selected={preset === p.value}
-              onClick={() => setPreset(p.value)}
-              className={`px-3 py-1.5 text-sm rounded-md whitespace-nowrap ${
-                preset === p.value ? 'bg-primary-600 text-white' : 'text-slate-600 hover:bg-slate-100'
-              }`}
-            >
-              {p.label}
-            </button>
-          ))}
-        </div>
+      <PageHeader title="Tableau de bord">
+        <PeriodTabs value={preset} onChange={setPreset} />
+      </PageHeader>
+
+      <div className="-mt-3 flex items-center justify-between flex-wrap gap-2 text-sm text-muted">
+        {data && (
+          <span className="flex items-center gap-1.5">
+            <Calendar size={14} /> Du {formatDate(data.period.from)} au {formatDate(data.period.to)}
+          </span>
+        )}
+        <Link to="/settings" className="flex items-center gap-1.5 hover:text-ink" title="Changer la devise">
+          {flag(user.country)} {user.currency} ({CURRENCIES[user.currency]} · {country?.name ?? user.country})
+        </Link>
       </div>
 
-      {error && <div className="card p-4 text-red-600">{error}</div>}
-      {!data && !error && <div className="text-slate-500">Chargement…</div>}
+      {error && <div className="card p-4 text-neg">{error}</div>}
+      {!data && !error && <div className="text-muted">Chargement…</div>}
 
       {data && (
         <>
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-4 gap-4">
             <StatCard title="Revenus" amount={data.summary.income} previous={data.previous.income}
-              icon={TrendingUp} tone="green" hint="vs période précédente" />
+              icon={TrendingUp} tone="pos" hint="vs période précédente" />
             <StatCard title="Dépenses" amount={data.summary.expense} previous={data.previous.expense}
-              icon={TrendingDown} tone="red" goodWhenUp={false} hint="vs période précédente" />
-            <StatCard title="Cashflow" amount={data.summary.net} icon={Scale}
-              tone={data.summary.net >= 0 ? 'green' : 'red'} hint={`${data.summary.count} transaction(s)`} />
+              icon={TrendingDown} tone="neg" goodWhenUp={false} hint="vs période précédente" />
+            <StatCard title="Cashflow" amount={data.summary.net} icon={ArrowLeftRight} signed
+              tone={data.summary.net >= 0 ? 'pos' : 'neg'}
+              hint={`${data.summary.net >= 0 ? 'Excédentaire' : 'Déficitaire'} · ${data.summary.count} transaction(s)`} />
             <StatCard title="Solde cumulé" amount={data.balance} icon={Wallet} tone="primary"
               hint="Revenus − dépenses depuis le début" />
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <IncomeExpenseChart data={data.monthly} />
-            <ExpensePieChart data={data.expensesByCategory} />
+          <div className="grid grid-cols-1 xl:grid-cols-5 gap-4">
+            <div className="xl:col-span-3 min-w-0">
+              <IncomeExpenseChart data={data.monthly} />
+            </div>
+            <div className="xl:col-span-2 min-w-0">
+              <ExpensePieChart data={data.expensesByCategory} />
+            </div>
           </div>
 
-          <div className="card">
-            <div className="flex items-center justify-between px-5 pt-5 pb-2">
+          <div className="card overflow-hidden">
+            <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-line">
               <h2 className="font-semibold">Dernières transactions</h2>
-              <Link to="/transactions" className="text-sm text-primary-600 hover:underline">Tout voir</Link>
+              <div className="flex items-center gap-3">
+                <Link to="/transactions" className="text-sm text-primary-600 dark:text-primary-400 hover:underline hidden sm:inline">
+                  Tout voir
+                </Link>
+                <Link to="/transactions?new=1" className="btn-primary !py-1.5">
+                  <Plus size={16} /> <span className="hidden sm:inline">Ajouter une transaction</span>
+                </Link>
+              </div>
             </div>
             {data.recent.length === 0 ? (
-              <EmptyState action={<Link to="/transactions?new=1" className="btn-primary">Ajouter une transaction</Link>}>
-                Aucune transaction pour l’instant
-              </EmptyState>
+              <EmptyState>Aucune transaction pour l’instant</EmptyState>
             ) : (
-              <div className="divide-y divide-slate-100 pb-2">
-                {data.recent.map((tx) => (
-                  <TransactionRow key={tx.id} tx={tx} />
-                ))}
-              </div>
+              <TransactionTable items={data.recent} showType={false} />
             )}
           </div>
         </>

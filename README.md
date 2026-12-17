@@ -16,6 +16,11 @@ Installable sur mobile (PWA), hébergée gratuitement sur Cloudflare.
   filtres (type, catégorie, dates), pagination, totaux filtrés, **export CSV** (compatible Excel)
 - Catégories personnalisables (icône, couleur), créées par défaut à l'inscription
 - Paramètres : nom, pays, devise, changement de mot de passe (déconnecte les autres appareils)
+- **Sauvegardes automatiques** dans une base D1 séparée (`my-finance-tracker-backups`) : tous les
+  jours à 02:17 UTC (03:17 au Bénin), 30 dernières conservées, bouton « Sauvegarder maintenant »
+  dans les Paramètres. Rien à exporter à la main (l'export CSV reste disponible en option)
+- **Thème clair / sombre** (ou automatique selon le système), bouton dans le menu et les Paramètres
+- Interface plein écran et responsive : barre latérale sur PC, barre d'onglets en bas sur mobile
 - PWA : installable sur l'écran d'accueil, interface disponible hors ligne (les données restent en ligne)
 
 ## Stack
@@ -90,6 +95,9 @@ Déploiement manuel depuis un ordinateur (avec `npx wrangler login`) :
 ```bash
 npm run deploy    # build + migrations D1 distantes + wrangler deploy
 ```
+
+Les tables de sauvegarde (`backups`, `backup_chunks`) sont créées automatiquement dans la base
+`BACKUP` à la première sauvegarde. Le déclencheur cron est défini dans `wrangler.jsonc`.
 
 Nouvelle migration SQL : ajouter `migrations/000X_nom.sql`, puis `npm run db:migrate:remote`.
 

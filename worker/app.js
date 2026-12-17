@@ -8,6 +8,7 @@ import settings from './routes/settings.js';
 import categories from './routes/categories.js';
 import transactions from './routes/transactions.js';
 import dashboard from './routes/dashboard.js';
+import backups from './routes/backups.js';
 
 const app = new Hono().basePath('/api');
 
@@ -32,6 +33,7 @@ app.route('/settings', settings);
 app.route('/categories', categories);
 app.route('/transactions', transactions);
 app.route('/dashboard', dashboard);
+app.route('/backups', backups);
 
 app.notFound((c) => c.json({ error: `Route introuvable : ${c.req.method} ${c.req.path}` }, 404));
 

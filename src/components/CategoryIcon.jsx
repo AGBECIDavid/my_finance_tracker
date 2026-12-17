@@ -3,10 +3,20 @@ export default function CategoryIcon({ category, size = 'md' }) {
   return (
     <div
       className={`${dims} rounded-lg flex items-center justify-center flex-shrink-0`}
-      style={{ backgroundColor: `${category.color}22` }}
+      style={{ backgroundColor: `${category.color}26` }}
       aria-hidden="true"
     >
       {category.icon}
     </div>
+  );
+}
+
+/** Pastille colorée avec le nom de la catégorie (tableaux). */
+export function CategoryBadge({ category }) {
+  return (
+    <span className="badge" style={{ backgroundColor: `${category.color}26`, color: category.color }}>
+      <span aria-hidden="true">{category.icon}</span>
+      {category.name}
+    </span>
   );
 }

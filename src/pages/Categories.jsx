@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Plus, Pencil, Trash2, TrendingUp, TrendingDown } from 'lucide-react';
 import { api } from '../lib/api.js';
 import { useToast } from '../context/ToastContext.jsx';
+import { PageHeader } from '../components/Layout.jsx';
 import Modal from '../components/Modal.jsx';
 import ConfirmDialog from '../components/ConfirmDialog.jsx';
 import CategoryForm from '../components/CategoryForm.jsx';
@@ -11,7 +12,7 @@ export default function Categories() {
   const toast = useToast();
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [editing, setEditing] = useState(null); // null fermé, {} création, cat modification
+  const [editing, setEditing] = useState(null);
   const [deleting, setDeleting] = useState(null);
 
   const load = useCallback(async () => {
@@ -44,38 +45,44 @@ export default function Categories() {
     try {
       await api.categories.remove(deleting.id);
       toast('Catégorie supprimée');
-      setDeleting(null);
       load();
     } catch (e) {
       toast(e.message, 'error');
+    } finally {
       setDeleting(null);
     }
   };
 
-  const section = (type, title, Icon, color) => {
+  const section = (type, title, subtitle, Icon, tone) => {
     const list = categories.filter((c) => c.type === type);
     return (
-      <div className="card p-5">
-        <h2 className="font-semibold mb-3 flex items-center gap-2">
-          <Icon size={18} className={color} /> {title} ({list.length})
-        </h2>
+      <section className="card p-5">
+        <div className="flex items-center gap-3 mb-4">
+          <div className={`w-9 h-9 rounded-lg flex items-center justify-center ${tone}`}>
+            <Icon size={18} />
+          </div>
+          <div>
+            <h2 className="font-semibold">{title} ({list.length})</h2>
+            <p className="text-xs text-muted">{subtitle}</p>
+          </div>
+        </div>
         {list.length === 0 ? (
-          <p className="text-sm text-slate-400">Aucune catégorie</p>
+          <p className="text-sm text-muted">Aucune catégorie</p>
         ) : (
-          <ul className="space-y-1">
+          <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 2xl:grid-cols-2 gap-2">
             {list.map((cat) => (
-              <li key={cat.id} className="flex items-center gap-3 p-2 rounded-lg hover:bg-slate-50">
+              <li key={cat.id} className="flex items-center gap-3 p-3 rounded-lg border border-line hover:bg-subtle/60 transition-colors">
                 <CategoryIcon category={cat} />
                 <div className="flex-1 min-w-0">
                   <p className="font-medium text-sm truncate">{cat.name}</p>
-                  <p className="text-xs text-slate-500">{cat.transactionCount} transaction(s)</p>
+                  <p className="text-xs text-muted">{cat.transactionCount} transaction(s)</p>
                 </div>
                 <button onClick={() => setEditing(cat)} className="icon-btn" aria-label={`Modifier ${cat.name}`}>
                   <Pencil size={16} />
                 </button>
                 <button
                   onClick={() => setDeleting(cat)}
-                  className="icon-btn hover:text-red-600 disabled:opacity-30"
+                  className="icon-btn hover:!text-neg disabled:opacity-30 disabled:pointer-events-none"
                   disabled={cat.transactionCount > 0}
                   title={cat.transactionCount > 0 ? 'Utilisée par des transactions' : undefined}
                   aria-label={`Supprimer ${cat.name}`}
@@ -86,28 +93,24 @@ export default function Categories() {
             ))}
           </ul>
         )}
-      </div>
+      </section>
     );
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <div>
-          <h1 className="page-title">Catégories</h1>
-          <p className="text-slate-500 mt-1 text-sm">Organise tes revenus et dépenses</p>
-        </div>
+    <div>
+      <PageHeader title="Catégories" subtitle="Organise tes revenus et dépenses par catégorie">
         <button onClick={() => setEditing({})} className="btn-primary">
           <Plus size={16} /> Nouvelle catégorie
         </button>
-      </div>
+      </PageHeader>
 
       {loading ? (
-        <div className="text-slate-500">Chargement…</div>
+        <div className="text-muted">Chargement…</div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {section('INCOME', 'Revenus', TrendingUp, 'text-green-600')}
-          {section('EXPENSE', 'Dépenses', TrendingDown, 'text-red-600')}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+          {section('INCOME', 'Revenus', 'Catégories de revenus', TrendingUp, 'bg-pos/10 text-pos')}
+          {section('EXPENSE', 'Dépenses', 'Catégories de dépenses', TrendingDown, 'bg-neg/10 text-neg')}
         </div>
       )}
 

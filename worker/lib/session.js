@@ -15,15 +15,26 @@ function secret(c) {
   return s;
 }
 
-export async function startSession(c, user) {
+const SHORT_SESSION = 60 * 60 * 12; // 12 h si « Se souvenir de moi » n'est pas coché
+
+/**
+ * Ouvre une session. `remember` : cookie persistant 30 jours ; sinon cookie de session
+ * (supprimé à la fermeture du navigateur) et jeton valable 12 h.
+ */
+export async function startSession(c, user, { remember = true } = {}) {
   const now = Math.floor(Date.now() / 1000);
-  const token = await sign({ sub: user.id, ver: user.session_version, iat: now, exp: now + MAX_AGE }, secret(c), 'HS256');
+  const ttl = remember ? MAX_AGE : SHORT_SESSION;
+  const token = await sign(
+    { sub: user.id, ver: user.session_version, rem: remember ? 1 : 0, iat: now, exp: now + ttl },
+    secret(c),
+    'HS256'
+  );
   setCookie(c, COOKIE_NAME, token, {
     httpOnly: true,
     secure: true,
     sameSite: 'Strict',
     path: '/',
-    maxAge: MAX_AGE,
+    ...(remember ? { maxAge: MAX_AGE } : {}),
   });
 }
 
@@ -51,6 +62,7 @@ export async function requireAuth(c, next) {
     throw unauthorized('Session expirée, reconnecte-toi');
   }
   c.set('user', user);
+  c.set('remember', payload.rem !== 0);
   await next();
 }
 

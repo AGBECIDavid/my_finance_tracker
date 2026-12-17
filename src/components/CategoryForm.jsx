@@ -50,7 +50,7 @@ export default function CategoryForm({ initial, onSubmit, onCancel }) {
       <div>
         <span className="label">Type</span>
         {typeLocked ? (
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-muted">
             {form.type === 'INCOME' ? 'Revenu' : 'Dépense'} — non modifiable, la catégorie a déjà des transactions.
           </p>
         ) : (
@@ -69,7 +69,7 @@ export default function CategoryForm({ initial, onSubmit, onCancel }) {
               aria-pressed={form.icon === icon}
               onClick={() => setForm({ ...form, icon })}
               className={`aspect-square rounded-lg text-xl flex items-center justify-center border-2 ${
-                form.icon === icon ? 'bg-primary-50 border-primary-500' : 'bg-slate-50 border-transparent'
+                form.icon === icon ? 'bg-primary-500/15 border-primary-500' : 'bg-subtle border-transparent'
               }`}
             >
               {icon}
@@ -88,7 +88,7 @@ export default function CategoryForm({ initial, onSubmit, onCancel }) {
               aria-label={`Couleur ${color}`}
               aria-pressed={form.color === color}
               onClick={() => setForm({ ...form, color })}
-              className={`aspect-square rounded-full ${form.color === color ? 'ring-2 ring-offset-2 ring-slate-500' : ''}`}
+              className={`aspect-square rounded-full ${form.color === color ? 'ring-2 ring-offset-2 ring-offset-surface ring-ink' : ''}`}
               style={{ backgroundColor: color }}
             />
           ))}

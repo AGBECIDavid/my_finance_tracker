@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
 
 // Modale basée sur <dialog> natif : focus piégé, touche Échap, accessibilité gérées par le navigateur.
-export default function Modal({ open, onClose, title, children }) {
+export default function Modal({ open, onClose, title, children, wide = false }) {
   const ref = useRef(null);
 
   useEffect(() => {
@@ -22,11 +22,11 @@ export default function Modal({ open, onClose, title, children }) {
       }}
       onClick={(e) => e.target === ref.current && onClose()}
       aria-labelledby="modal-title"
-      className="modal w-full max-w-md rounded-t-2xl sm:rounded-xl p-0 shadow-xl backdrop:bg-black/50 mb-0 sm:mb-auto"
+      className={`modal w-full ${wide ? 'max-w-lg' : 'max-w-md'} rounded-t-2xl sm:rounded-xl p-0 shadow-2xl bg-surface text-ink border border-line`}
     >
       {open && (
         <div className="max-h-[90vh] overflow-y-auto">
-          <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 sticky top-0 bg-white">
+          <div className="flex items-center justify-between px-6 py-4 border-b border-line sticky top-0 bg-surface z-10">
             <h2 id="modal-title" className="font-semibold text-lg">
               {title}
             </h2>
@@ -34,7 +34,7 @@ export default function Modal({ open, onClose, title, children }) {
               <X size={20} />
             </button>
           </div>
-          <div className="p-6">{children}</div>
+          <div className="p-6 pb-safe">{children}</div>
         </div>
       )}
     </dialog>

@@ -1,19 +1,19 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { Plus, Download, Search, X } from 'lucide-react';
+import { Plus, Download, Search, X, Filter, TrendingUp, TrendingDown, Scale, ChevronLeft, ChevronRight } from 'lucide-react';
 import { api } from '../lib/api.js';
-import { useMoney } from '../context/AuthContext.jsx';
+import { useAuth, useMoney } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
+import { PageHeader } from '../components/Layout.jsx';
 import Modal from '../components/Modal.jsx';
 import ConfirmDialog from '../components/ConfirmDialog.jsx';
 import TransactionForm from '../components/TransactionForm.jsx';
-import TransactionRow from '../components/TransactionRow.jsx';
+import { TransactionTable } from '../components/TransactionRow.jsx';
 import EmptyState from '../components/EmptyState.jsx';
 
-const PAGE_SIZE = 50;
+const PAGE_SIZE = 20;
 const EMPTY_FILTERS = { search: '', type: '', categoryId: '', from: '', to: '' };
 
-/** Retarde la mise à jour d'une valeur (évite une requête à chaque frappe). */
 function useDebounced(value, delay = 300) {
   const [v, setV] = useState(value);
   useEffect(() => {
@@ -23,23 +23,83 @@ function useDebounced(value, delay = 300) {
   return v;
 }
 
+/** Numéros de page avec « … » : 1 … 4 5 6 … 12 */
+function pageList(current, total) {
+  const pages = new Set([1, total, current - 1, current, current + 1]);
+  const sorted = [...pages].filter((p) => p >= 1 && p <= total).sort((a, b) => a - b);
+  const out = [];
+  sorted.forEach((p, i) => {
+    if (i && p - sorted[i - 1] > 1) out.push('…');
+    out.push(p);
+  });
+  return out;
+}
+
+function Pagination({ page, total, onChange }) {
+  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const first = (page - 1) * PAGE_SIZE + 1;
+  const last = Math.min(page * PAGE_SIZE, total);
+  return (
+    <div className="flex items-center justify-between flex-wrap gap-3 px-5 py-3 border-t border-line text-sm">
+      <span className="text-muted">
+        {first} – {last} sur {total} transaction(s)
+      </span>
+      {pages > 1 && (
+        <div className="flex items-center gap-1">
+          <button className="icon-btn" disabled={page === 1} onClick={() => onChange(page - 1)} aria-label="Page précédente">
+            <ChevronLeft size={16} />
+          </button>
+          {pageList(page, pages).map((p, i) =>
+            p === '…' ? (
+              <span key={`e${i}`} className="px-1 text-muted">…</span>
+            ) : (
+              <button
+                key={p}
+                onClick={() => onChange(p)}
+                aria-current={p === page ? 'page' : undefined}
+                className={`min-w-8 h-8 px-2 rounded-md ${p === page ? 'bg-primary-600 text-white' : 'hover:bg-subtle'}`}
+              >
+                {p}
+              </button>
+            )
+          )}
+          <button className="icon-btn" disabled={page === pages} onClick={() => onChange(page + 1)} aria-label="Page suivante">
+            <ChevronRight size={16} />
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Total({ label, value, icon: Icon, tone }) {
+  return (
+    <div className="card p-4 min-w-0">
+      <div className="flex items-center justify-between text-xs text-muted">
+        {label} <Icon size={16} className={tone} />
+      </div>
+      <p className={`font-bold text-lg sm:text-xl tabular-nums mt-1 truncate ${tone}`}>{value}</p>
+    </div>
+  );
+}
+
 export default function Transactions() {
   const money = useMoney();
+  const { user } = useAuth();
   const toast = useToast();
   const [params, setParams] = useSearchParams();
   const [categories, setCategories] = useState([]);
   const [filters, setFilters] = useState(EMPTY_FILTERS);
+  const [page, setPage] = useState(1);
   const [result, setResult] = useState({ items: [], total: 0, totals: { income: 0, expense: 0, net: 0 } });
   const [loading, setLoading] = useState(true);
-  const [loadingMore, setLoadingMore] = useState(false);
   const [editing, setEditing] = useState(null); // null = fermé, {} = création, tx = modification
   const [deleting, setDeleting] = useState(null);
 
   const search = useDebounced(filters.search);
-  const query = { ...filters, search };
-  const queryKey = JSON.stringify(query);
+  const queryKey = JSON.stringify({ ...filters, search });
 
-  // "+" de la barre mobile ou raccourci PWA → ouvre directement le formulaire
+  // « + » de la barre mobile / raccourci PWA → ouvre directement le formulaire
   useEffect(() => {
     if (params.get('new')) {
       setEditing({});
@@ -51,32 +111,22 @@ export default function Transactions() {
     api.categories.list().then(setCategories).catch((e) => toast(e.message, 'error'));
   }, [toast]);
 
+  useEffect(() => setPage(1), [queryKey]);
+
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      setResult(await api.transactions.list({ ...JSON.parse(queryKey), limit: PAGE_SIZE }));
+      setResult(await api.transactions.list({ ...JSON.parse(queryKey), limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE }));
     } catch (e) {
       toast(e.message, 'error');
     } finally {
       setLoading(false);
     }
-  }, [queryKey, toast]);
+  }, [queryKey, page, toast]);
 
   useEffect(() => {
     load();
   }, [load]);
-
-  const loadMore = async () => {
-    setLoadingMore(true);
-    try {
-      const next = await api.transactions.list({ ...query, limit: PAGE_SIZE, offset: result.items.length });
-      setResult((r) => ({ ...next, items: [...r.items, ...next.items] }));
-    } catch (e) {
-      toast(e.message, 'error');
-    } finally {
-      setLoadingMore(false);
-    }
-  };
 
   const save = async (data) => {
     if (editing?.id) {
@@ -95,7 +145,8 @@ export default function Transactions() {
       await api.transactions.remove(deleting.id);
       toast('Transaction supprimée');
       setDeleting(null);
-      load();
+      if (result.items.length === 1 && page > 1) setPage(page - 1);
+      else load();
     } catch (e) {
       toast(e.message, 'error');
     }
@@ -106,96 +157,77 @@ export default function Transactions() {
   const visibleCategories = categories.filter((c) => !filters.type || c.type === filters.type);
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <div>
-          <h1 className="page-title">Transactions</h1>
-          <p className="text-slate-500 mt-1 text-sm">{result.total} transaction(s)</p>
-        </div>
-        <div className="flex gap-2">
-          <a href={api.transactions.exportUrl(query)} className="btn-secondary" download>
-            <Download size={16} /> <span className="hidden sm:inline">Exporter CSV</span>
-          </a>
-          <button onClick={() => setEditing({})} className="btn-primary">
-            <Plus size={16} /> Nouvelle
-          </button>
-        </div>
-      </div>
+    <div className="space-y-5">
+      <PageHeader title="Transactions" subtitle="Gère et suis tes flux financiers">
+        <a href={api.transactions.exportUrl({ ...filters, search })} className="btn-secondary" download>
+          <Download size={16} /> <span className="hidden sm:inline">Exporter CSV</span>
+        </a>
+        <button onClick={() => setEditing({})} className="btn-primary">
+          <Plus size={16} /> Nouvelle transaction
+        </button>
+      </PageHeader>
 
       <div className="card p-4 space-y-3">
-        <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
-          <div className="relative md:col-span-2">
-            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-            <input aria-label="Rechercher" placeholder="Rechercher…" value={filters.search} onChange={set('search')} className="input pl-9" />
-          </div>
-          <select aria-label="Type" value={filters.type} onChange={set('type')} className="input">
-            <option value="">Tous les types</option>
-            <option value="INCOME">Revenus</option>
-            <option value="EXPENSE">Dépenses</option>
-          </select>
-          <select aria-label="Catégorie" value={filters.categoryId} onChange={set('categoryId')} className="input md:col-span-2">
-            <option value="">Toutes les catégories</option>
-            {visibleCategories.map((c) => (
-              <option key={c.id} value={c.id}>{c.icon} {c.name}</option>
-            ))}
-          </select>
+        <div className="relative">
+          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+          <input aria-label="Rechercher" placeholder="Rechercher une transaction…" value={filters.search} onChange={set('search')} className="input pl-9" />
         </div>
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-3 items-center">
-          <label className="text-sm text-slate-600">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <label className="text-xs text-muted">
+            Type
+            <select value={filters.type} onChange={set('type')} className="input mt-1">
+              <option value="">Tous les types</option>
+              <option value="INCOME">Revenus</option>
+              <option value="EXPENSE">Dépenses</option>
+            </select>
+          </label>
+          <label className="text-xs text-muted">
+            Catégorie
+            <select value={filters.categoryId} onChange={set('categoryId')} className="input mt-1">
+              <option value="">Toutes les catégories</option>
+              {visibleCategories.map((c) => (
+                <option key={c.id} value={c.id}>{c.icon} {c.name}</option>
+              ))}
+            </select>
+          </label>
+          <label className="text-xs text-muted">
             Du
             <input type="date" value={filters.from} onChange={set('from')} className="input mt-1" />
           </label>
-          <label className="text-sm text-slate-600">
+          <label className="text-xs text-muted">
             Au
             <input type="date" value={filters.to} onChange={set('to')} className="input mt-1" />
           </label>
+        </div>
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="badge bg-subtle text-muted"><Filter size={12} /> Total : {result.total} transaction(s)</span>
+          <span className="badge bg-subtle text-muted">Devise ({user.currency})</span>
           {hasFilters && (
-            <button onClick={() => setFilters(EMPTY_FILTERS)} className="text-sm text-primary-600 flex items-center gap-1 md:mt-5">
-              <X size={14} /> Réinitialiser
+            <button onClick={() => setFilters(EMPTY_FILTERS)} className="badge bg-primary-500/10 text-primary-600 dark:text-primary-400 hover:bg-primary-500/20">
+              <X size={12} /> Réinitialiser les filtres
             </button>
           )}
         </div>
       </div>
 
-      <div className="grid grid-cols-3 gap-2 sm:gap-4 text-center">
-        <div className="card p-3">
-          <p className="text-xs text-slate-500">Revenus</p>
-          <p className="font-semibold text-green-600 text-sm sm:text-base truncate">{money(result.totals.income)}</p>
-        </div>
-        <div className="card p-3">
-          <p className="text-xs text-slate-500">Dépenses</p>
-          <p className="font-semibold text-red-600 text-sm sm:text-base truncate">{money(result.totals.expense)}</p>
-        </div>
-        <div className="card p-3">
-          <p className="text-xs text-slate-500">Solde</p>
-          <p className={`font-semibold text-sm sm:text-base truncate ${result.totals.net >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-            {money(result.totals.net)}
-          </p>
-        </div>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+        <Total label="Revenus (filtre)" value={money(result.totals.income)} icon={TrendingUp} tone="text-pos" />
+        <Total label="Dépenses (filtre)" value={money(result.totals.expense)} icon={TrendingDown} tone="text-neg" />
+        <Total label="Solde (filtre)" value={money(result.totals.net)} icon={Scale} tone={result.totals.net >= 0 ? 'text-pos' : 'text-neg'} />
       </div>
 
-      <div className="card">
-        {loading ? (
-          <div className="p-8 text-center text-slate-500">Chargement…</div>
+      <div className="card overflow-hidden">
+        {loading && result.items.length === 0 ? (
+          <div className="p-8 text-center text-muted">Chargement…</div>
         ) : result.items.length === 0 ? (
           <EmptyState action={!hasFilters && <button onClick={() => setEditing({})} className="btn-primary">Ajouter la première</button>}>
             {hasFilters ? 'Aucune transaction ne correspond aux filtres' : 'Aucune transaction'}
           </EmptyState>
         ) : (
-          <>
-            <div className="divide-y divide-slate-100">
-              {result.items.map((tx) => (
-                <TransactionRow key={tx.id} tx={tx} onEdit={setEditing} onDelete={setDeleting} />
-              ))}
-            </div>
-            {result.items.length < result.total && (
-              <div className="p-4 text-center border-t border-slate-100">
-                <button onClick={loadMore} disabled={loadingMore} className="btn-secondary">
-                  {loadingMore ? 'Chargement…' : `Afficher plus (${result.total - result.items.length} restantes)`}
-                </button>
-              </div>
-            )}
-          </>
+          <div className={loading ? 'opacity-60 transition-opacity' : ''}>
+            <TransactionTable items={result.items} onEdit={setEditing} onDelete={setDeleting} />
+            <Pagination page={page} total={result.total} onChange={setPage} />
+          </div>
         )}
       </div>
 

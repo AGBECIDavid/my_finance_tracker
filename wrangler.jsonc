@@ -17,6 +17,14 @@
       "database_name": "my-finance-tracker",
       "database_id": "678a44b0-c60d-411a-9b52-7b42929f6f8e",
       "migrations_dir": "migrations"
+    },
+    {
+      // Base séparée pour les sauvegardes automatiques (voir worker/lib/backup.js)
+      "binding": "BACKUP",
+      "database_name": "my-finance-tracker-backups",
+      "database_id": "29954756-638a-4b92-a268-bd33434f65aa"
     }
-  ]
+  ],
+  // Sauvegarde automatique tous les jours à 02:17 UTC (03:17 au Bénin)
+  "triggers": { "crons": ["17 2 * * *"] }
 }
